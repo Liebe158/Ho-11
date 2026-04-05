@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chiến Binh Không Gian - Trắc Nghiệm Halogen</title>
+    <!-- Thư viện Tailwind CSS để styling giao diện -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Thư viện React để chạy logic Game -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Trình biên dịch Babel để đọc JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { margin: 0; padding: 0; overflow-x: hidden; }
+        /* Tùy chỉnh thanh cuộn cho đẹp mắt */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-black text-slate-100 font-sans antialiased selection:bg-cyan-500/30">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        // --- BỘ ICON ---
+        const Play = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>;
+        const Heart = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>;
+        const Trophy = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>;
+        const RotateCcw = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>;
+        const AlertTriangle = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>;
+        const CheckCircle = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><path d="m9 11 3 3L22 4"></path></svg>;
+
+        // --- DỮ LIỆU CÂU HỎI ---
+        const QUESTIONS = [
+          {
+            question: "Hợp chất nào sau đây là một dẫn xuất halogen của hydrocarbon?",
+            options: [
+              { id: 'A', text: "CH₃CH₂Cl", isCorrect: true, rationale: "Đây là ethyl chloride, một dẫn xuất halogen điển hình được hình thành khi thay thế nguyên tử H trong ethane bằng Cl." },
+              { id: 'B', text: "CH₃CHO", isCorrect: false, rationale: "Đây là aldehyde (acetaldehyde), không chứa nguyên tử halogen." },
+              { id: 'C', text: "CH₃COOH", isCorrect: false, rationale: "Đây là carboxylic acid (acetic acid), không phải dẫn xuất halogen." },
+              { id: 'D', text: "C₂H₅OH", isCorrect: false, rationale: "Đây là alcohol (ethanol), nhóm chức là hydroxyl (-OH) chứ không phải halogen." }
+            ]
+          },
+          {
+            question: "Tên thay thế của hợp chất có công thức CH₃-CH(Cl)-CH₃ là gì?",
+            options: [
+              { id: 'A', text: "1-chloropropane", isCorrect: false, rationale: "Ở đây nguyên tử Cl gắn vào carbon số 2, không phải số 1." },
+              { id: 'B', text: "2-chloropropane", isCorrect: true, rationale: "Mạch chính có 3 carbon (propane) và nhóm thế chlorine nằm ở vị trí carbon số 2." },
+              { id: 'C', text: "Isopropyl chloride", isCorrect: false, rationale: "Đây là tên gốc - chức, không phải tên thay thế (IUPAC)." },
+              { id: 'D', text: "2-chlorobutane", isCorrect: false, rationale: "Mạch chính chỉ có 3 carbon, không phải 4 carbon (butane)." }
+            ]
+          },
+          {
+            question: "Ở điều kiện thường, dẫn xuất halogen nào sau đây ở trạng thái khí?",
+            options: [
+              { id: 'A', text: "CH₃Cl", isCorrect: true, rationale: "Methyl chloride là chất khí ở điều kiện thường do có khối lượng phân tử nhỏ." },
+              { id: 'B', text: "CH₃I", isCorrect: false, rationale: "Methyl iodide là chất lỏng ở điều kiện thường do nguyên tử iodine có khối lượng lớn." },
+              { id: 'C', text: "C₂H₅Br", isCorrect: false, rationale: "Ethyl bromide thường tồn tại ở dạng lỏng do nhiệt độ sôi cao hơn nhiệt độ phòng." },
+              { id: 'D', text: "C₆H₅Cl", isCorrect: false, rationale: "Chlorobenzene là chất lỏng không màu, có mùi đặc trưng." }
+            ]
+          },
+          {
+            question: "Sản phẩm chính khi cho C₂H₅Br tác dụng với dung dịch NaOH loãng, đun nóng?",
+            options: [
+              { id: 'A', text: "Ethane", isCorrect: false, rationale: "Phản ứng thế không tạo ra hydrocarbon alkane." },
+              { id: 'B', text: "Ethylene", isCorrect: false, rationale: "Ethylene là sản phẩm của phản ứng tách, không phải phản ứng thế trong kiềm loãng." },
+              { id: 'C', text: "Ethanol", isCorrect: true, rationale: "Trong dung dịch kiềm loãng, nguyên tử halogen bị thay thế bởi nhóm -OH tạo thành alcohol tương ứng." },
+              { id: 'D', text: "Diethyl ether", isCorrect: false, rationale: "Không phải sản phẩm trực tiếp từ phản ứng này." }
+            ]
+          },
+          {
+            question: "Liên kết hóa học giữa C và halogen trong dẫn xuất halogen có đặc điểm gì?",
+            options: [
+              { id: 'A', text: "Liên kết ion", isCorrect: false, rationale: "Halogen và carbon đều là phi kim nên tạo liên kết cộng hóa trị." },
+              { id: 'B', text: "Cộng hóa trị không phân cực", isCorrect: false, rationale: "Độ âm điện của hai nguyên tố khác nhau nên liên kết bị phân cực." },
+              { id: 'C', text: "Cộng hóa trị phân cực", isCorrect: true, rationale: "Halogen có độ âm điện lớn hơn carbon, hút cặp electron về phía nó, làm liên kết phân cực." },
+              { id: 'D', text: "Liên kết hydrogen", isCorrect: false, rationale: "Đây là liên kết nội phân tử C-X, không phải liên kết hydrogen." }
+            ]
+          },
+          {
+            question: "Khi đun nóng 2-chlorobutane với KOH/ethanol, sản phẩm chính là?",
+            options: [
+              { id: 'A', text: "Butan-2-ol", isCorrect: false, rationale: "Đây là sản phẩm thế nếu dùng KOH trong nước." },
+              { id: 'B', text: "But-1-ene", isCorrect: false, rationale: "Đây chỉ là sản phẩm phụ." },
+              { id: 'C', text: "But-2-ene", isCorrect: true, rationale: "Theo quy tắc Zaitsev, nguyên tử halogen ưu tiên tách cùng H ở carbon bậc cao hơn tạo alkene nhiều nhóm thế hơn." },
+              { id: 'D', text: "Butane", isCorrect: false, rationale: "Phản ứng tách không tạo ra alkane." }
+            ]
+          },
+          {
+            question: "Benzene + Cl₂ (Fe, t°) ➔ X; X + NaOH đặc (p, t°) ➔ Y. Chất Y là gì?",
+            options: [
+              { id: 'A', text: "Benzyl alcohol", isCorrect: false, rationale: "Nhóm Cl gắn trực tiếp vào vòng, không tạo ra alcohol." },
+              { id: 'B', text: "Sodium phenolate", isCorrect: true, rationale: "Chlorobenzene (X) tác dụng với NaOH đặc ở áp suất và nhiệt độ cao tạo muối sodium phenolate trước." },
+              { id: 'C', text: "Phenol", isCorrect: false, rationale: "Chưa qua bước acid hóa nên Y là dạng muối phenolate." },
+              { id: 'D', text: "Cyclohexanol", isCorrect: false, rationale: "Không có phản ứng hydro hóa vòng benzene ở đây." }
+            ]
+          },
+          {
+            question: "Thứ tự tăng dần nhiệt độ sôi của: (1) CH₃Cl, (2) CH₃Br, (3) CH₃I, (4) CH₃F",
+            options: [
+              { id: 'A', text: "(4) < (1) < (2) < (3)", isCorrect: true, rationale: "Nhiệt độ sôi tăng dần theo kích thước và khối lượng của nguyên tử halogen." },
+              { id: 'B', text: "(3) < (2) < (1) < (4)", isCorrect: false, rationale: "Thứ tự này là giảm dần." },
+              { id: 'C', text: "(1) < (2) < (3) < (4)", isCorrect: false, rationale: "Fluoride có khối lượng nhỏ nhất, nhiệt độ sôi thấp nhất." },
+              { id: 'D', text: "(4) < (2) < (1) < (3)", isCorrect: false, rationale: "Cloride (1) sôi thấp hơn Bromide (2)." }
+            ]
+          },
+          {
+            question: "Số đồng phân cấu tạo của C₃H₆Cl₂ là?",
+            options: [
+              { id: 'A', text: "3", isCorrect: false, rationale: "Bạn đã đếm thiếu trường hợp 2 nguyên tử Cl gắn cùng 1 vị trí." },
+              { id: 'B', text: "4", isCorrect: true, rationale: "Các đồng phân gồm: 1,1; 1,2; 1,3 và 2,2-dichloropropane." },
+              { id: 'C', text: "5", isCorrect: false, rationale: "Mạch 3 carbon không thể tạo ra 5 đồng phân với 2 gốc Cl." },
+              { id: 'D', text: "2", isCorrect: false, rationale: "Số lượng đồng phân này là chưa đủ." }
+            ]
+          },
+          {
+            question: "Chất nào dùng làm chất làm lạnh ở điều hòa cũ và gây hại tầng ozone?",
+            options: [
+              { id: 'A', text: "PVC", isCorrect: false, rationale: "PVC là nhựa dùng làm ống nước." },
+              { id: 'B', text: "CFCs", isCorrect: true, rationale: "CFCs (Chlorofluorocarbons) rất bền, khi bay lên tầng bình lưu bị phân hủy tạo gốc tự do Cl phá hủy ozone." },
+              { id: 'C', text: "Teflon", isCorrect: false, rationale: "Teflon là chất chống dính." },
+              { id: 'D', text: "DDT", isCorrect: false, rationale: "DDT là thuốc trừ sâu, không phải chất làm lạnh." }
+            ]
+          }
+        ];
+
+        const CANVAS_WIDTH = 800;
+        const CANVAS_HEIGHT = 700; 
+        const PLAYER_SIZE = 90; 
+        const ASTEROID_RADIUS = 30;
+        const BULLET_SPEED = 7; 
+        const ASTEROID_SPEED = 0.8; 
+
+        function App() {
+          const canvasRef = useRef(null);
+          const [gameState, setGameState] = useState('MENU'); 
+          const [score, setScore] = useState(0);
+          const [lives, setLives] = useState(5);
+          const [currentQIndex, setCurrentQIndex] = useState(0);
+          const [feedbackData, setFeedbackData] = useState(null); 
+          const [wrongGuesses, setWrongGuesses] = useState([]); 
+          
+          const gameStateRef = useRef(gameState);
+          const scoreRef = useRef(score);
+          const livesRef = useRef(lives);
+          const qIndexRef = useRef(currentQIndex);
+          const wrongGuessesRef = useRef(wrongGuesses);
+
+          const frameRef = useRef(0);
+          const reqRef = useRef(null);
+          const lastFireTime = useRef(0);
+
+          const entitiesRef = useRef({
+            player: { x: CANVAS_WIDTH / 2 - PLAYER_SIZE / 2, targetX: CANVAS_WIDTH / 2 - PLAYER_SIZE / 2, y: CANVAS_HEIGHT - PLAYER_SIZE - 20 },
+            bullets: [],
+            asteroids: [],
+            stars: [],
+            particles: [] 
+          });
+
+          useEffect(() => { gameStateRef.current = gameState; }, [gameState]);
+          useEffect(() => { scoreRef.current = score; }, [score]);
+          useEffect(() => { livesRef.current = lives; }, [lives]);
+          useEffect(() => { qIndexRef.current = currentQIndex; }, [currentQIndex]);
+          useEffect(() => { wrongGuessesRef.current = wrongGuesses; }, [wrongGuesses]);
+
+          useEffect(() => {
+            const stars = [];
+            for(let i=0; i<100; i++){
+              stars.push({
+                x: Math.random() * CANVAS_WIDTH,
+                y: Math.random() * CANVAS_HEIGHT,
+                size: Math.random() * 2 + 1,
+                speed: Math.random() * 2 + 0.5
+              });
+            }
+            entitiesRef.current.stars = stars;
+          }, []);
+
+          const spawnAsteroids = useCallback(() => {
+            const margin = CANVAS_WIDTH / 5;
+            const asteroids = [];
+            ['A', 'B', 'C', 'D'].forEach((letter, index) => {
+              if (!wrongGuessesRef.current.includes(letter)) {
+                asteroids.push({
+                  x: margin * (index + 1),
+                  y: -ASTEROID_RADIUS - (Math.random() * 50),
+                  radius: ASTEROID_RADIUS,
+                  letter: letter,
+                  speed: ASTEROID_SPEED + (qIndexRef.current * 0.05), 
+                  rotation: 0,
+                  rotSpeed: (Math.random() - 0.5) * 0.1
+                });
+              }
+            });
+            entitiesRef.current.asteroids = asteroids;
+          }, []);
+
+          const createExplosion = (x, y, color) => {
+            for (let i = 0; i < 15; i++) {
+              entitiesRef.current.particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 8,
+                vy: (Math.random() - 0.5) * 8,
+                life: 1,
+                color
+              });
+            }
+          };
+
+          const fireAt = useCallback((letter) => {
+            if (gameStateRef.current !== 'PLAYING') return;
+            
+            const now = Date.now();
+            if (now - lastFireTime.current < 250) return;
+            lastFireTime.current = now;
+
+            const targetAst = entitiesRef.current.asteroids.find(a => a.letter === letter);
+            if (targetAst) {
+              entitiesRef.current.player.targetX = targetAst.x - PLAYER_SIZE / 2;
+              entitiesRef.current.bullets.push({
+                x: targetAst.x - 4, 
+                y: entitiesRef.current.player.y,
+                width: 8, 
+                height: 24, 
+                speed: BULLET_SPEED
+              });
+            }
+          }, []);
+
+          const initGame = () => {
+            setGameState('PLAYING');
+            setScore(0);
+            setLives(5);
+            setCurrentQIndex(0);
+            setFeedbackData(null);
+            setWrongGuesses([]);
+            wrongGuessesRef.current = [];
+            entitiesRef.current.bullets = [];
+            entitiesRef.current.particles = [];
+            entitiesRef.current.player.x = CANVAS_WIDTH / 2 - PLAYER_SIZE / 2;
+            entitiesRef.current.player.targetX = CANVAS_WIDTH / 2 - PLAYER_SIZE / 2;
+            spawnAsteroids();
+          };
+
+          const handleContinue = () => {
+            if (lives <= 0) {
+              setGameState('GAMEOVER');
+            } else if (feedbackData && feedbackData.isCorrect) {
+              if (currentQIndex < QUESTIONS.length - 1) {
+                setCurrentQIndex(prev => prev + 1);
+                setWrongGuesses([]);
+                wrongGuessesRef.current = [];
+                entitiesRef.current.bullets = [];
+                spawnAsteroids();
+                setGameState('PLAYING');
+              } else {
+                setGameState('VICTORY');
+              }
+            } else {
+              entitiesRef.current.bullets = [];
+              spawnAsteroids();
+              setGameState('PLAYING');
+            }
+          };
+
+          const gameLoop = useCallback(() => {
+            if (gameStateRef.current !== 'PLAYING') return;
+
+            const canvas = canvasRef.current;
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const { player, bullets, asteroids, stars, particles } = entitiesRef.current;
+
+            frameRef.current++;
+            player.x += (player.targetX - player.x) * 0.15;
+            
+            if (player.x < 0) player.x = 0;
+            if (player.x + PLAYER_SIZE > CANVAS_WIDTH) player.x = CANVAS_WIDTH - PLAYER_SIZE;
+
+            for (let i = bullets.length - 1; i >= 0; i--) {
+              bullets[i].y -= bullets[i].speed;
+              if (bullets[i].y < 0) bullets.splice(i, 1);
+            }
+
+            stars.forEach(star => {
+              star.y += star.speed;
+              if (star.y > CANVAS_HEIGHT) {
+                star.y = 0;
+                star.x = Math.random() * CANVAS_WIDTH;
+              }
+            });
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+              let p = particles[i];
+              p.x += p.vx;
+              p.y += p.vy;
+              p.life -= 0.05;
+              if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            let respawnNeeded = false;
+            for (let i = asteroids.length - 1; i >= 0; i--) {
+              let ast = asteroids[i];
+              ast.y += ast.speed;
+              ast.rotation += ast.rotSpeed;
+
+              let playerCenterX = player.x + PLAYER_SIZE / 2;
+              let playerCenterY = player.y + PLAYER_SIZE / 2;
+              let distX = Math.abs(playerCenterX - ast.x);
+              let distY = Math.abs(playerCenterY - ast.y);
+              
+              if (distX <= (PLAYER_SIZE / 3 + ast.radius) && distY <= (PLAYER_SIZE / 3 + ast.radius)) {
+                createExplosion(ast.x, ast.y, '#ef4444'); 
+                createExplosion(playerCenterX, playerCenterY - 10, '#f97316'); 
+                
+                setLives(l => {
+                  const newLives = l - 1;
+                  if (newLives <= 0) setGameState('GAMEOVER');
+                  return newLives;
+                });
+                
+                asteroids.splice(i, 1);
+                continue;
+              }
+
+              if (ast.y > CANVAS_HEIGHT + ast.radius) {
+                respawnNeeded = true;
+              }
+            }
+
+            if (respawnNeeded || asteroids.length === 0) {
+              spawnAsteroids();
+            }
+
+            for (let i = bullets.length - 1; i >= 0; i--) {
+              let b = bullets[i];
+              let hit = false;
+
+              for (let j = asteroids.length - 1; j >= 0; j--) {
+                let ast = asteroids[j];
+                
+                let distX = Math.abs(b.x + b.width/2 - ast.x);
+                let distY = Math.abs(b.y + b.height/2 - ast.y);
+
+                if (distX <= (ast.radius + b.width/2) && distY <= (ast.radius + b.height/2)) {
+                  hit = true;
+                  
+                  const currentQ = QUESTIONS[qIndexRef.current];
+                  const selectedOption = currentQ.options.find(o => o.id === ast.letter);
+                  const isCorrect = selectedOption.isCorrect;
+
+                  if (isCorrect) {
+                    createExplosion(ast.x, ast.y, '#4ade80'); 
+                    setScore(s => s + 100);
+                  } else {
+                    createExplosion(ast.x, ast.y, '#ef4444'); 
+                    setLives(l => l - 1);
+                    setWrongGuesses(prev => [...prev, ast.letter]); 
+                  }
+
+                  setFeedbackData({
+                    isCorrect: isCorrect,
+                    correctId: currentQ.options.find(o => o.isCorrect).id,
+                    rationale: selectedOption.rationale
+                  });
+                  setGameState('FEEDBACK');
+
+                  break; 
+                }
+              }
+              if (hit) bullets.splice(i, 1);
+            }
+
+            // DRAWING
+            ctx.fillStyle = '#0f172a'; 
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            ctx.fillStyle = '#ffffff';
+            stars.forEach(star => {
+              ctx.globalAlpha = star.size / 3;
+              ctx.beginPath();
+              ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.save();
+            ctx.translate(player.x + PLAYER_SIZE / 2, player.y + PLAYER_SIZE / 2); 
+            
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#0ea5e9';
+
+            ctx.fillStyle = '#0f172a'; 
+            ctx.beginPath();
+            ctx.moveTo(0, -PLAYER_SIZE/4);
+            ctx.lineTo(-PLAYER_SIZE/2 - 10, PLAYER_SIZE/2);
+            ctx.lineTo(-PLAYER_SIZE/3, PLAYER_SIZE/2);
+            ctx.lineTo(0, PLAYER_SIZE/4);
+            ctx.lineTo(PLAYER_SIZE/3, PLAYER_SIZE/2);
+            ctx.lineTo(PLAYER_SIZE/2 + 10, PLAYER_SIZE/2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.shadowBlur = 0; 
+
+            ctx.fillStyle = '#475569'; 
+            ctx.beginPath();
+            ctx.moveTo(0, -PLAYER_SIZE/3);
+            ctx.lineTo(-PLAYER_SIZE/2, PLAYER_SIZE/3);
+            ctx.lineTo(PLAYER_SIZE/2, PLAYER_SIZE/3);
+            ctx.fill();
+
+            ctx.fillStyle = '#ef4444'; 
+            ctx.fillRect(-PLAYER_SIZE/2 - 2, 0, 6, PLAYER_SIZE/2.5);
+            ctx.fillRect(PLAYER_SIZE/2 - 4, 0, 6, PLAYER_SIZE/2.5);
+
+            ctx.fillStyle = '#cbd5e1'; 
+            ctx.beginPath();
+            ctx.moveTo(0, -PLAYER_SIZE/2); 
+            ctx.lineTo(-PLAYER_SIZE/4, PLAYER_SIZE/4);
+            ctx.lineTo(-PLAYER_SIZE/5, PLAYER_SIZE/2);
+            ctx.lineTo(PLAYER_SIZE/5, PLAYER_SIZE/2);
+            ctx.lineTo(PLAYER_SIZE/4, PLAYER_SIZE/4);
+            ctx.fill();
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.moveTo(0, -PLAYER_SIZE/2.5);
+            ctx.lineTo(-PLAYER_SIZE/8, PLAYER_SIZE/5);
+            ctx.lineTo(PLAYER_SIZE/8, PLAYER_SIZE/5);
+            ctx.fill();
+
+            ctx.fillStyle = '#22d3ee'; 
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#22d3ee';
+            ctx.beginPath();
+            ctx.ellipse(0, -PLAYER_SIZE/10, PLAYER_SIZE/10, PLAYER_SIZE/4.5, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-PLAYER_SIZE/4, PLAYER_SIZE/2, 12, 10); 
+            ctx.fillRect(-6, PLAYER_SIZE/2 + 2, 12, 10);         
+            ctx.fillRect(PLAYER_SIZE/4 - 12, PLAYER_SIZE/2, 12, 10); 
+            
+            const isMoving = Math.abs(player.targetX - player.x) > 2;
+            if (isMoving || frameRef.current % 10 < 5) {
+                ctx.fillStyle = '#f97316'; 
+                ctx.beginPath();
+                ctx.moveTo(-PLAYER_SIZE/4, PLAYER_SIZE/2 + 10);
+                ctx.lineTo(-PLAYER_SIZE/4 + 12, PLAYER_SIZE/2 + 10);
+                ctx.lineTo(-PLAYER_SIZE/4 + 6, PLAYER_SIZE/2 + 20 + Math.random()*15);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(PLAYER_SIZE/4 - 12, PLAYER_SIZE/2 + 10);
+                ctx.lineTo(PLAYER_SIZE/4, PLAYER_SIZE/2 + 10);
+                ctx.lineTo(PLAYER_SIZE/4 - 6, PLAYER_SIZE/2 + 20 + Math.random()*15);
+                ctx.fill();
+
+                ctx.fillStyle = '#fef08a'; 
+                ctx.beginPath();
+                ctx.moveTo(-6, PLAYER_SIZE/2 + 12);
+                ctx.lineTo(6, PLAYER_SIZE/2 + 12);
+                ctx.lineTo(0, PLAYER_SIZE/2 + 25 + (isMoving ? 25 : Math.random()*15));
+                ctx.fill();
+            }
+            ctx.restore();
+
+            ctx.fillStyle = '#38bdf8'; 
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#38bdf8';
+            bullets.forEach(b => {
+              ctx.beginPath();
+              if (ctx.roundRect) {
+                ctx.roundRect(b.x, b.y, b.width, b.height, 4);
+              } else {
+                ctx.fillRect(b.x, b.y, b.width, b.height);
+              }
+              ctx.fill();
+            });
+            ctx.shadowBlur = 0;
+
+            asteroids.forEach(ast => {
+              ctx.save();
+              ctx.translate(ast.x, ast.y);
+              ctx.rotate(ast.rotation);
+              
+              ctx.beginPath();
+              for(let i=0; i<8; i++) {
+                 const angle = (i / 8) * Math.PI * 2;
+                 const dist = ast.radius * (0.8 + Math.random() * 0.1); 
+                 if(i===0) ctx.moveTo(Math.cos(angle)*dist, Math.sin(angle)*dist);
+                 else ctx.lineTo(Math.cos(angle)*dist, Math.sin(angle)*dist);
+              }
+              ctx.closePath();
+              
+              ctx.fillStyle = '#475569'; 
+              ctx.fill();
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = '#94a3b8'; 
+              ctx.stroke();
+
+              ctx.rotate(-ast.rotation); 
+              ctx.fillStyle = '#ffffff';
+              ctx.font = 'bold 24px Arial';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(ast.letter, 0, 2);
+              ctx.restore();
+            });
+
+            particles.forEach(p => {
+              ctx.globalAlpha = p.life;
+              ctx.fillStyle = p.color;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            reqRef.current = requestAnimationFrame(gameLoop);
+          }, [spawnAsteroids]);
+
+          useEffect(() => {
+            const handleKeyDown = (e) => {
+              const key = e.key.toUpperCase();
+              if (['A', 'B', 'C', 'D'].includes(key)) {
+                  fireAt(key);
+              }
+            };
+
+            window.addEventListener('keydown', handleKeyDown);
+            return () => {
+              window.removeEventListener('keydown', handleKeyDown);
+            };
+          }, [fireAt]);
+
+          useEffect(() => {
+            if (gameState === 'PLAYING') {
+              reqRef.current = requestAnimationFrame(gameLoop);
+            }
+            return () => cancelAnimationFrame(reqRef.current);
+          }, [gameState, gameLoop]);
+
+          return (
+            <div className="min-h-screen bg-black flex items-center justify-center p-2 lg:p-4 font-sans text-slate-100 select-none">
+              <div className="w-full max-w-4xl bg-slate-900 rounded-xl overflow-hidden border-2 border-slate-700 shadow-[0_0_50px_rgba(0,0,0,0.5)] flex flex-col">
+                
+                {/* --- Top Status Bar --- */}
+                <div className="bg-slate-950 p-3 flex justify-between items-center border-b border-slate-800">
+                  <div className="flex gap-1">
+                    {[...Array(5)].map((_, i) => (
+                      <Heart key={i} className={`w-5 h-5 lg:w-6 lg:h-6 ${i < lives ? 'text-red-500 fill-current' : 'text-slate-700'}`} />
+                    ))}
+                  </div>
+                  
+                  <div className="text-center">
+                     <span className="text-cyan-400 font-bold text-sm lg:text-base tracking-widest">
+                         CÂU {gameState === 'PLAYING' ? currentQIndex + 1 : '-'}/{QUESTIONS.length}
+                     </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 bg-slate-900 px-3 py-1 rounded-full border border-slate-700">
+                    <Trophy className="w-4 h-4 lg:w-5 lg:h-5 text-yellow-400" />
+                    <span className="font-mono font-bold text-yellow-400 text-lg">{score.toString().padStart(5, '0')}</span>
+                  </div>
+                </div>
+
+                {/* --- Canvas Container --- */}
+                <div className="relative w-full" style={{ aspectRatio: `${CANVAS_WIDTH}/${CANVAS_HEIGHT}` }}>
+                  <canvas
+                    ref={canvasRef}
+                    width={CANVAS_WIDTH}
+                    height={CANVAS_HEIGHT}
+                    className="w-full h-full block bg-slate-900"
+                  />
+
+                  {/* Overlays */}
+                  {gameState === 'MENU' && (
+                    <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center z-10 backdrop-blur-sm">
+                       <h1 className="text-4xl lg:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 mb-2 uppercase tracking-wider text-center">
+                         Chiến Binh Không Gian
+                       </h1>
+                       <p className="text-slate-300 mb-8 text-center px-4">
+                         Đọc câu hỏi bên dưới và <b>nhấn trực tiếp vào đáp án (A, B, C, D)</b> để tàu tự động nhắm bắn thiên thạch tương ứng.<br/>
+                         <i>(Bạn cũng có thể gõ phím A, B, C, D trên bàn phím máy tính)</i>
+                       </p>
+                       <button onClick={initGame} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-8 rounded-full transition-transform hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(37,99,235,0.5)]">
+                         <Play className="w-6 h-6 fill-white" /> BẮT ĐẦU CHIẾN DỊCH
+                       </button>
+                    </div>
+                  )}
+
+                  {gameState === 'FEEDBACK' && feedbackData && (
+                    <div className="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center z-10 backdrop-blur-md p-4 text-center">
+                       {feedbackData.isCorrect ? (
+                         <CheckCircle className="w-16 h-16 text-green-400 mb-2 animate-bounce" />
+                       ) : (
+                         <AlertTriangle className="w-16 h-16 text-red-500 mb-2 animate-bounce" />
+                       )}
+                       
+                       <h2 className={`text-3xl font-black uppercase tracking-widest mb-4 ${feedbackData.isCorrect ? 'text-green-400' : 'text-red-500'}`}>
+                         {feedbackData.isCorrect ? 'Chính Xác!' : 'Sai Rồi!'}
+                       </h2>
+                       
+                       <div className="bg-slate-800 p-4 lg:p-6 rounded-xl border border-slate-700 max-w-2xl w-full mb-6 shadow-xl text-left">
+                          <p className="text-slate-200 text-sm lg:text-lg mb-2">
+                            <span className="font-bold text-slate-400">Giải thích: </span>
+                            {feedbackData.rationale}
+                          </p>
+                          {!feedbackData.isCorrect && (
+                            <p className="mt-4 text-yellow-400 font-bold text-base text-center">
+                              Bạn hãy tiếp tục nhắm bắn các đáp án còn lại nhé!
+                            </p>
+                          )}
+                       </div>
+
+                       <button onClick={handleContinue} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-10 rounded-full transition-transform active:scale-95 shadow-[0_0_20px_rgba(37,99,235,0.5)]">
+                         {feedbackData.isCorrect ? 'TIẾP TỤC' : 'THỬ LẠI CÂU NÀY'}
+                       </button>
+                    </div>
+                  )}
+
+                  {gameState === 'GAMEOVER' && (
+                    <div className="absolute inset-0 bg-red-950/90 flex flex-col items-center justify-center z-10 backdrop-blur-sm">
+                       <AlertTriangle className="w-16 h-16 text-red-500 mb-4 animate-bounce" />
+                       <h2 className="text-4xl font-black text-white mb-2 uppercase tracking-widest">Tàu Đã Nổ</h2>
+                       <p className="text-red-200 mb-6">Bạn đã hết mạng do bị thiên thạch đâm hoặc bắn sai!</p>
+                       <p className="text-2xl font-mono text-yellow-400 mb-8">Điểm: {score}</p>
+                       <button onClick={initGame} className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-8 rounded-full transition-transform active:scale-95">
+                         <RotateCcw className="w-6 h-6" /> CHƠI LẠI
+                       </button>
+                    </div>
+                  )}
+
+                  {gameState === 'VICTORY' && (
+                    <div className="absolute inset-0 bg-green-950/90 flex flex-col items-center justify-center z-10 backdrop-blur-sm">
+                       <CheckCircle className="w-16 h-16 text-green-400 mb-4" />
+                       <h2 className="text-4xl font-black text-white mb-2 uppercase tracking-widest">Chiến Thắng!</h2>
+                       <p className="text-green-200 mb-6">Bạn đã dọn sạch thiên thạch Halogen!</p>
+                       <p className="text-3xl font-mono text-yellow-400 mb-8 text-center drop-shadow-[0_0_10px_rgba(250,204,21,0.8)]">Tổng Điểm: {score}</p>
+                       <button onClick={initGame} className="flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-8 rounded-full transition-transform active:scale-95">
+                         <RotateCcw className="w-6 h-6" /> CHƠI LẠI
+                       </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* --- Bottom Quiz UI --- */}
+                <div className="bg-slate-900 border-t border-slate-700 flex flex-col p-4 lg:p-6 shadow-[0_-10px_30px_rgba(0,0,0,0.5)] z-20">
+                   <div className="w-full bg-slate-800 p-4 rounded-xl border border-slate-600 mb-4">
+                      <h3 className="text-lg lg:text-xl font-bold text-center text-white">
+                        {gameState === 'MENU' ? "Sẵn sàng tham gia trả lời câu hỏi trắc nghiệm?" : QUESTIONS[currentQIndex]?.question}
+                      </h3>
+                   </div>
+
+                   {/* Chỉ hiển thị các đáp án khi trò chơi đang diễn ra */}
+                   {gameState !== 'MENU' && (
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:gap-4">
+                        {QUESTIONS[currentQIndex]?.options.map((opt) => {
+                          const isWrong = wrongGuesses.includes(opt.id);
+                          return (
+                          <div 
+                            key={opt.id} 
+                            onClick={() => gameState === 'PLAYING' && !isWrong && fireAt(opt.id)}
+                            className={`flex items-stretch rounded-lg overflow-hidden border transition-all ${
+                              isWrong 
+                                ? 'bg-slate-900 border-slate-800 opacity-30 grayscale' 
+                                : gameState === 'PLAYING' 
+                                  ? 'bg-slate-800 border-slate-700 cursor-pointer hover:bg-slate-700 hover:border-slate-500 active:scale-[0.98]' 
+                                  : 'bg-slate-800 border-slate-700 opacity-80'
+                            }`}
+                          >
+                            <div className={`w-12 flex items-center justify-center font-black text-xl text-slate-900 ${
+                                opt.id === 'A' ? 'bg-green-400' :
+                                opt.id === 'B' ? 'bg-red-400' :
+                                opt.id === 'C' ? 'bg-yellow-400' : 'bg-blue-400'
+                              }`}>
+                              {opt.id}
+                            </div>
+                            <div className="flex-1 p-3 flex items-center">
+                              <span className="text-sm lg:text-base font-medium text-slate-200">{opt.text}</span>
+                            </div>
+                          </div>
+                        )})}
+                     </div>
+                   )}
+                </div>
+
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
